@@ -1,0 +1,272 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f4f7fb;
+  color: #1f2937;
+}
+
+.container {
+  max-width: 900px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.header p {
+  margin: 0.2rem 0 0;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.logo {
+  height: 48px;
+  width: auto;
+  max-width: 120px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+}
+
+.resultsListCard {
+  margin-top: 1rem;
+}
+
+.timelineHorizontal {
+  list-style: none;
+  margin: 0.5rem 0 1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.timelineHorizontal li {
+  position: relative;
+  padding: 0.55rem 0.55rem 0.55rem 1.9rem;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  color: #4b5563;
+  background: #f8fafc;
+  transition: all 220ms ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timelineHorizontal li::before {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: #cbd5e1;
+}
+
+.timelineHorizontal li.active {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-weight: 700;
+}
+
+.timelineHorizontal li.active::before {
+  background: #2563eb;
+}
+
+.wizardShell {
+  position: relative;
+  min-height: 320px;
+}
+
+.stepPanel {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.55rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+  padding: 0.9rem;
+  transition: opacity 260ms ease, transform 260ms ease;
+}
+
+.stepPanel.inactive {
+  opacity: 0;
+  transform: translateX(16px);
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+
+.stepPanel.active {
+  opacity: 1;
+  transform: translateX(0);
+  position: relative;
+}
+
+.stepActions {
+  margin-top: 0.4rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+button.ghost {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+.searchForm {
+  display: grid;
+  gap: 0.5rem;
+}
+
+label {
+  font-size: 0.95rem;
+}
+
+input {
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  font-size: 1rem;
+}
+
+select {
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  font-size: 1rem;
+  background: #fff;
+}
+
+button {
+  margin-top: 0.4rem;
+  width: fit-content;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+  background: #0d6efd;
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #0b5ed7;
+}
+
+.status {
+  margin-top: 0.9rem;
+}
+
+.status.error {
+  color: #b02a37;
+  font-weight: 700;
+}
+
+.status.ok {
+  color: #198754;
+  font-weight: 700;
+}
+
+.resultCard {
+  margin-top: 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 0.8rem;
+  background: #f9fafb;
+}
+
+.resultCard p {
+  margin: 0.35rem 0;
+}
+
+.resultCard span {
+  color: #4b5563;
+}
+
+.registerBox {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 0.8rem;
+}
+
+.registerBox h3 {
+  margin: 0 0 0.35rem;
+}
+
+.auxSearchRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.auxSearchRow button {
+  margin-top: 0;
+}
+
+.auxInfo {
+  margin: 0;
+  color: #374151;
+  font-size: 0.95rem;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.resultsTable {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 860px;
+}
+
+.resultsTable th,
+.resultsTable td {
+  border: 1px solid #e5e7eb;
+  padding: 0.55rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.resultsTable thead th {
+  background: #f3f4f6;
+}
