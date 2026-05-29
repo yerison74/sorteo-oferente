@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   findOferenteByCode,
   getLoteDetailBySelection,
@@ -25,23 +25,46 @@ function App() {
   });
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
-  const [resultRows, setResultRows] = useState(() => getResultDetails());
+  const [resultRows, setResultRows] = useState([]);
+  const [lotesDisponibles, setLotesDisponibles] = useState([]);
+  const [loteDetail, setLoteDetail] = useState({
+    lote: null,
+    lote_type: null,
+    items: [],
+    total_price: 0,
+  });
+  const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
 
-  const lotesDisponibles = useMemo(
-    () => (loteType ? getLoteNumbersByType(loteType) : []),
-    [loteType]
-  );
+  useEffect(() => {
+    getResultDetails().then(setResultRows);
+  }, []);
+
+  useEffect(() => {
+    if (!loteType) {
+      setLotesDisponibles([]);
+      return;
+    }
+    getLoteNumbersByType(loteType).then(setLotesDisponibles);
+  }, [loteType]);
+
+  useEffect(() => {
+    if (!lote || !loteType) {
+      setLoteDetail({ lote: null, lote_type: null, items: [], total_price: 0 });
+      return;
+    }
+    getLoteDetailBySelection(lote, loteType).then(setLoteDetail);
+  }, [lote, loteType]);
   const pasoLoteCompleto = Boolean(loteType && lote);
   const paso2Completo = Boolean(encargado) || stepClicks.encargado;
   const paso3Completo = Boolean(auxiliar1) || stepClicks.auxiliar1;
   const paso4Completo = Boolean(auxiliar2) || stepClicks.auxiliar2;
   const targetLabel =
     searchTarget === "encargado"
-      ? "encargado"
+      ? "oferente ganador"
       : searchTarget === "auxiliar1"
-        ? "auxiliar 1"
-        : "auxiliar 2";
+        ? "primer suplente"
+        : "segundo suplente";
   const previewRow = {
     lote: lote || "-",
     lote_type: loteType || "-",
@@ -49,10 +72,6 @@ function App() {
     auxiliar_1_name: auxiliar1?.name || "-",
     auxiliar_2_name: auxiliar2?.name || "-",
   };
-  const loteDetail = useMemo(
-    () => getLoteDetailBySelection(lote, loteType),
-    [lote, loteType]
-  );
 
   function buildLivePayload(overrides = {}) {
     return {
@@ -90,14 +109,16 @@ function App() {
     resultRows,
   ]);
 
-  function handleBuscarPorPaso(event) {
+  async function handleBuscarPorPaso(event) {
     event.preventDefault();
     if (!pasoLoteCompleto) {
       setError("Primero debes definir el lote y tipo de lote.");
       return;
     }
 
-    const data = findOferenteByCode(searchCode);
+    setLoading(true);
+    const data = await findOferenteByCode(searchCode);
+    setLoading(false);
     setBuscado(true);
     if (currentStep === 2) {
       setStepClicks((prev) => ({ ...prev, encargado: true }));
@@ -116,7 +137,7 @@ function App() {
       return;
     }
 
-    if (currentStep === 2 && hasWonBefore(data.id)) {
+    if (currentStep === 2 && (await hasWonBefore(data.id))) {
       setEncargado(null);
       setMensaje("");
       setError("Este oferente ya gano anteriormente");
@@ -136,7 +157,7 @@ function App() {
     setError("");
   }
 
-  function goToNextStep() {
+  async function goToNextStep() {
     if (currentStep === 1 && !pasoLoteCompleto) return;
     if (currentStep === 2 && !encargado) return;
     if (currentStep === 3 && !auxiliar1) return;
@@ -144,9 +165,9 @@ function App() {
 
     const next = currentStep + 1;
 
-    // Al salir del paso 1, enviar de inmediato el detalle del lote a presentacionSorteo
     if (currentStep === 1) {
-      const detail = getLoteDetailBySelection(lote, loteType);
+      const detail = await getLoteDetailBySelection(lote, loteType);
+      setLoteDetail(detail);
       publishLiveState(
         buildLivePayload({
           step: 2,
@@ -175,7 +196,7 @@ function App() {
     setMensaje("");
   }
 
-  function handleRegistrar() {
+  async function handleRegistrar() {
     if (!encargado) return;
     if (!loteType || !lote) {
       setError("Debes seleccionar lote y tipo de lote.");
@@ -183,18 +204,20 @@ function App() {
       return;
     }
     if (!auxiliar1 || !auxiliar2) {
-      setError("Debes seleccionar auxiliar 1 y auxiliar 2.");
+      setError("Debes seleccionar primer suplente y segundo suplente.");
       setMensaje("");
       return;
     }
 
-    const response = registerResult({
+    setLoading(true);
+    const response = await registerResult({
       lote,
       lote_type: loteType,
       encargado: encargado.id,
       auxiliar_1: auxiliar1?.id || null,
       auxiliar_2: auxiliar2?.id || null,
     });
+    setLoading(false);
 
     if (!response.ok) {
       setError(response.message);
@@ -202,9 +225,10 @@ function App() {
       return;
     }
 
-    setMensaje("Registro guardado correctamente en la tabla result.");
+    setMensaje("Registro guardado correctamente en Supabase.");
     setError("");
-    setResultRows(getResultDetails());
+    const rows = await getResultDetails();
+    setResultRows(rows);
     setCurrentStep(1);
     setLoteType("");
     setLote("");
@@ -223,7 +247,7 @@ function App() {
         <img src="/logoDie.png" alt="Logo" className="logo" />
         <div>
           <h1>Carga de Sorteo</h1>
-          <p>Consulta por codigo en base local de pruebas.</p>
+          <p>Conectado a Supabase</p>
         </div>
       </header>
 
@@ -231,9 +255,9 @@ function App() {
         <h2>Buscar adjudicado</h2>
         <ol className="timelineHorizontal">
           <li className={currentStep >= 1 ? "active" : ""}>1. Lote</li>
-          <li className={currentStep >= 2 ? "active" : ""}>2. Encargado</li>
-          <li className={currentStep >= 3 ? "active" : ""}>3. Auxiliar 1</li>
-          <li className={currentStep >= 4 ? "active" : ""}>4. Auxiliar 2</li>
+          <li className={currentStep >= 2 ? "active" : ""}>2. Oferente ganador</li>
+          <li className={currentStep >= 3 ? "active" : ""}>3. Primer suplente</li>
+          <li className={currentStep >= 4 ? "active" : ""}>4. Segundo suplente</li>
         </ol>
 
         <div className="wizardShell">
@@ -296,9 +320,9 @@ function App() {
           </section>
 
           <section className={`stepPanel ${currentStep === 2 ? "active" : "inactive"}`}>
-            <h3>Paso 2: Seleccionar encargado</h3>
+            <h3>Paso 2: Seleccionar oferente ganador</h3>
             <form onSubmit={handleBuscarPorPaso} className="searchForm">
-              <label htmlFor="codigoEncargado">Codigo de encargado (3 digitos)</label>
+              <label htmlFor="codigoEncargado">Codigo de oferente ganador (3 digitos)</label>
               <input
                 id="codigoEncargado"
                 type="text"
@@ -307,11 +331,13 @@ function App() {
                 placeholder="Ejemplo: 000"
                 required
               />
-              <button type="submit">Buscar encargado</button>
+              <button type="submit" disabled={loading}>
+                {loading ? "Buscando..." : "Buscar oferente ganador"}
+              </button>
             </form>
             {encargado && (
               <p className="auxInfo">
-                Encargado: {encargado.name} (ID: {encargado.id})
+                Oferente ganador: {encargado.name} (ID: {encargado.id})
               </p>
             )}
             <div className="stepActions">
@@ -325,9 +351,9 @@ function App() {
           </section>
 
           <section className={`stepPanel ${currentStep === 3 ? "active" : "inactive"}`}>
-            <h3>Paso 3: Seleccionar auxiliar 1</h3>
+            <h3>Paso 3: Seleccionar primer suplente</h3>
             <form onSubmit={handleBuscarPorPaso} className="searchForm">
-              <label htmlFor="codigoAux1">Codigo de auxiliar 1 (3 digitos)</label>
+              <label htmlFor="codigoAux1">Codigo de primer suplente (3 digitos)</label>
               <input
                 id="codigoAux1"
                 type="text"
@@ -336,11 +362,13 @@ function App() {
                 placeholder="Ejemplo: 001"
                 required
               />
-              <button type="submit">Buscar auxiliar 1</button>
+              <button type="submit" disabled={loading}>
+                {loading ? "Buscando..." : "Buscar primer suplente"}
+              </button>
             </form>
             {auxiliar1 && (
               <p className="auxInfo">
-                Auxiliar 1: {auxiliar1.name} (ID: {auxiliar1.id})
+                Primer suplente: {auxiliar1.name} (ID: {auxiliar1.id})
               </p>
             )}
             <div className="stepActions">
@@ -354,9 +382,9 @@ function App() {
           </section>
 
           <section className={`stepPanel ${currentStep === 4 ? "active" : "inactive"}`}>
-            <h3>Paso 4: Seleccionar auxiliar 2</h3>
+            <h3>Paso 4: Seleccionar segundo suplente</h3>
             <form onSubmit={handleBuscarPorPaso} className="searchForm">
-              <label htmlFor="codigoAux2">Codigo de auxiliar 2 (3 digitos)</label>
+              <label htmlFor="codigoAux2">Codigo de segundo suplente (3 digitos)</label>
               <input
                 id="codigoAux2"
                 type="text"
@@ -365,19 +393,21 @@ function App() {
                 placeholder="Ejemplo: 002"
                 required
               />
-              <button type="submit">Buscar auxiliar 2</button>
+              <button type="submit" disabled={loading}>
+                {loading ? "Buscando..." : "Buscar segundo suplente"}
+              </button>
             </form>
             {auxiliar2 && (
               <p className="auxInfo">
-                Auxiliar 2: {auxiliar2.name} (ID: {auxiliar2.id})
+                Segundo suplente: {auxiliar2.name} (ID: {auxiliar2.id})
               </p>
             )}
             <div className="stepActions">
               <button type="button" className="ghost" onClick={goToPreviousStep}>
                 Anterior
               </button>
-              <button type="button" onClick={handleRegistrar} disabled={!auxiliar2}>
-                Registrar resultado
+              <button type="button" onClick={handleRegistrar} disabled={!auxiliar2 || loading}>
+                {loading ? "Guardando..." : "Registrar resultado"}
               </button>
             </div>
           </section>
@@ -390,8 +420,8 @@ function App() {
       <section className="card resultsListCard">
         <h2>Listado de result</h2>
         <p className="status">
-          Registro en curso: Lote {previewRow.lote} ({previewRow.lote_type}) | Encargado:{" "}
-          {previewRow.encargado_name} | Aux1: {previewRow.auxiliar_1_name} | Aux2:{" "}
+          Registro en curso: Lote {previewRow.lote} ({previewRow.lote_type}) | Oferente ganador:{" "}
+          {previewRow.encargado_name} | 1er suplente: {previewRow.auxiliar_1_name} | 2do suplente:{" "}
           {previewRow.auxiliar_2_name}
         </p>
         {!resultRows.length && (
@@ -406,9 +436,9 @@ function App() {
                   <th>ID</th>
                   <th>Lote</th>
                   <th>Tipo</th>
-                  <th>Encargado</th>
-                  <th>Auxiliar 1</th>
-                  <th>Auxiliar 2</th>
+                  <th>Oferente ganador</th>
+                  <th>Primer suplente</th>
+                  <th>Segundo suplente</th>
                   <th>Fecha</th>
                 </tr>
               </thead>

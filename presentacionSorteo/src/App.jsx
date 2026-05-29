@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { getLoteDetailBySelection } from "./db/sharedDb";
 import { subscribeLiveState } from "../../shared/liveSync.js";
+
+const EMPTY_LOTE = { lote: null, lote_type: null, items: [], total_price: 0 };
 
 function formatFecha(value) {
   if (!value) return "--";
@@ -9,29 +11,40 @@ function formatFecha(value) {
   return date.toLocaleString("es-DO");
 }
 
-function resolveLoteDetail(liveState) {
-  if (liveState?.loteDetail?.items?.length) {
-    return liveState.loteDetail;
-  }
-  if (liveState?.lote && liveState?.loteType) {
-    return getLoteDetailBySelection(liveState.lote, liveState.loteType);
-  }
-  return { lote: null, lote_type: null, items: [], total_price: 0 };
-}
-
 function App() {
   const [liveState, setLiveState] = useState(null);
+  const [loteDetail, setLoteDetail] = useState(EMPTY_LOTE);
 
-  const loteDetail = useMemo(() => resolveLoteDetail(liveState), [liveState]);
+  useEffect(() => {
+    return subscribeLiveState((state) => setLiveState(state));
+  }, []);
+
+  useEffect(() => {
+    if (liveState?.loteDetail?.items?.length) {
+      setLoteDetail(liveState.loteDetail);
+      return;
+    }
+
+    if (liveState?.lote && liveState?.loteType) {
+      let cancelled = false;
+      getLoteDetailBySelection(liveState.lote, liveState.loteType).then(
+        (detail) => {
+          if (!cancelled) setLoteDetail(detail);
+        }
+      );
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setLoteDetail(EMPTY_LOTE);
+  }, [liveState]);
+
   const loteItems = loteDetail.items || [];
   const loteTotal = loteDetail.total_price || 0;
   const loteNum = loteDetail.lote ?? liveState?.lote;
   const loteType = loteDetail.lote_type ?? liveState?.loteType;
   const hasLote = Boolean(loteNum && loteType);
-
-  useEffect(() => {
-    return subscribeLiveState((state) => setLiveState(state));
-  }, []);
 
   return (
     <main className="screen">
@@ -112,7 +125,7 @@ function App() {
           <article
             className={`roleCard ${liveState?.step === 2 ? "roleCardActive" : ""}`}
           >
-            <h3>Encargado</h3>
+            <h3>Oferente ganador</h3>
             <p>{liveState?.encargado?.name || "Pendiente"}</p>
             <small>ID: {liveState?.encargado?.id || "--"}</small>
             {liveState?.encargado?.rpe && (
@@ -122,14 +135,14 @@ function App() {
           <article
             className={`roleCard ${liveState?.step === 3 ? "roleCardActive" : ""}`}
           >
-            <h3>Primer auxiliar</h3>
+            <h3>Primer suplente</h3>
             <p>{liveState?.auxiliar1?.name || "Pendiente"}</p>
             <small>ID: {liveState?.auxiliar1?.id || "--"}</small>
           </article>
           <article
             className={`roleCard ${liveState?.step === 4 ? "roleCardActive" : ""}`}
           >
-            <h3>Segundo auxiliar</h3>
+            <h3>Segundo suplente</h3>
             <p>{liveState?.auxiliar2?.name || "Pendiente"}</p>
             <small>ID: {liveState?.auxiliar2?.id || "--"}</small>
           </article>
