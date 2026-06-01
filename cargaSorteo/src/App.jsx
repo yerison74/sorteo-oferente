@@ -4,7 +4,7 @@ import {
   getLoteDetailBySelection,
   getLoteNumbersByType,
   getResultDetails,
-  hasWonBefore,
+  hasBeenGanadorBefore,
   registerResult,
 } from "./db/localDb";
 import { publishLiveState } from "../../shared/liveSync.js";
@@ -61,7 +61,7 @@ function App() {
   const paso4Completo = Boolean(auxiliar2) || stepClicks.auxiliar2;
   const targetLabel =
     searchTarget === "encargado"
-      ? "oferente ganador"
+      ? "ganador"
       : searchTarget === "auxiliar1"
         ? "primer suplente"
         : "segundo suplente";
@@ -82,8 +82,12 @@ function App() {
       encargado: encargado
         ? { id: encargado.id, name: encargado.name, code: encargado.code, rpe: encargado.rpe }
         : null,
-      auxiliar1: auxiliar1 ? { id: auxiliar1.id, name: auxiliar1.name } : null,
-      auxiliar2: auxiliar2 ? { id: auxiliar2.id, name: auxiliar2.name } : null,
+      auxiliar1: auxiliar1
+        ? { id: auxiliar1.id, name: auxiliar1.name, code: auxiliar1.code }
+        : null,
+      auxiliar2: auxiliar2
+        ? { id: auxiliar2.id, name: auxiliar2.name, code: auxiliar2.code }
+        : null,
       previewRow,
       loteDetail,
       message: mensaje,
@@ -137,10 +141,10 @@ function App() {
       return;
     }
 
-    if (currentStep === 2 && (await hasWonBefore(data.id))) {
+    if (currentStep === 2 && (await hasBeenGanadorBefore(data.id))) {
       setEncargado(null);
       setMensaje("");
-      setError("Este oferente ya gano anteriormente");
+      setError("Esta persona ya fue ganador y no puede salir de nuevo como ganador");
       return;
     }
 
@@ -255,7 +259,7 @@ function App() {
         <h2>Buscar adjudicado</h2>
         <ol className="timelineHorizontal">
           <li className={currentStep >= 1 ? "active" : ""}>1. Lote</li>
-          <li className={currentStep >= 2 ? "active" : ""}>2. Oferente ganador</li>
+          <li className={currentStep >= 2 ? "active" : ""}>2. Ganador</li>
           <li className={currentStep >= 3 ? "active" : ""}>3. Primer suplente</li>
           <li className={currentStep >= 4 ? "active" : ""}>4. Segundo suplente</li>
         </ol>
@@ -320,9 +324,9 @@ function App() {
           </section>
 
           <section className={`stepPanel ${currentStep === 2 ? "active" : "inactive"}`}>
-            <h3>Paso 2: Seleccionar oferente ganador</h3>
+            <h3>Paso 2: Seleccionar ganador</h3>
             <form onSubmit={handleBuscarPorPaso} className="searchForm">
-              <label htmlFor="codigoEncargado">Codigo de oferente ganador (3 digitos)</label>
+              <label htmlFor="codigoEncargado">Codigo de ganador (3 digitos)</label>
               <input
                 id="codigoEncargado"
                 type="text"
@@ -332,12 +336,12 @@ function App() {
                 required
               />
               <button type="submit" disabled={loading}>
-                {loading ? "Buscando..." : "Buscar oferente ganador"}
+                {loading ? "Buscando..." : "Buscar ganador"}
               </button>
             </form>
             {encargado && (
               <p className="auxInfo">
-                Oferente ganador: {encargado.name} (ID: {encargado.id})
+                Ganador: {encargado.name} (RNC: {encargado.id})
               </p>
             )}
             <div className="stepActions">
@@ -368,7 +372,7 @@ function App() {
             </form>
             {auxiliar1 && (
               <p className="auxInfo">
-                Primer suplente: {auxiliar1.name} (ID: {auxiliar1.id})
+                Primer suplente: {auxiliar1.name} (RNC: {auxiliar1.id})
               </p>
             )}
             <div className="stepActions">
@@ -399,7 +403,7 @@ function App() {
             </form>
             {auxiliar2 && (
               <p className="auxInfo">
-                Segundo suplente: {auxiliar2.name} (ID: {auxiliar2.id})
+                Segundo suplente: {auxiliar2.name} (RNC: {auxiliar2.id})
               </p>
             )}
             <div className="stepActions">
@@ -420,7 +424,7 @@ function App() {
       <section className="card resultsListCard">
         <h2>Listado de result</h2>
         <p className="status">
-          Registro en curso: Lote {previewRow.lote} ({previewRow.lote_type}) | Oferente ganador:{" "}
+          Registro en curso: Lote {previewRow.lote} ({previewRow.lote_type}) | Ganador:{" "}
           {previewRow.encargado_name} | 1er suplente: {previewRow.auxiliar_1_name} | 2do suplente:{" "}
           {previewRow.auxiliar_2_name}
         </p>
@@ -433,10 +437,10 @@ function App() {
             <table className="resultsTable">
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th>RNC</th>
                   <th>Lote</th>
                   <th>Tipo</th>
-                  <th>Oferente ganador</th>
+                  <th>Ganador</th>
                   <th>Primer suplente</th>
                   <th>Segundo suplente</th>
                   <th>Fecha</th>

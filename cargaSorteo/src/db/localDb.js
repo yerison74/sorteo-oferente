@@ -3,6 +3,7 @@ export {
   getLotesFromOferente,
   getLoteNumbersByType,
   getLoteDetailBySelection,
+  hasBeenGanadorBefore,
   hasWonBefore,
   registerResult,
   getResultDetails,

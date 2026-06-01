@@ -11,6 +11,17 @@ function formatFecha(value) {
   return date.toLocaleString("es-DO");
 }
 
+function RoleCard({ title, oferente, active }) {
+  return (
+    <article className={`roleCard ${active ? "roleCardActive" : ""}`}>
+      <h3>{title}</h3>
+      <p>{oferente?.name || "Pendiente"}</p>
+      <small>RNC: {oferente?.id || "--"}</small>
+      <small>Codigo: {oferente?.code || "--"}</small>
+    </article>
+  );
+}
+
 function App() {
   const [liveState, setLiveState] = useState(null);
   const [loteDetail, setLoteDetail] = useState(EMPTY_LOTE);
@@ -122,30 +133,21 @@ function App() {
       <section className="resultListCard">
         <h2>Oferentes seleccionados</h2>
         <div className="rolesGrid">
-          <article
-            className={`roleCard ${liveState?.step === 2 ? "roleCardActive" : ""}`}
-          >
-            <h3>Oferente ganador</h3>
-            <p>{liveState?.encargado?.name || "Pendiente"}</p>
-            <small>ID: {liveState?.encargado?.id || "--"}</small>
-            {liveState?.encargado?.rpe && (
-              <small>RPE: {liveState.encargado.rpe}</small>
-            )}
-          </article>
-          <article
-            className={`roleCard ${liveState?.step === 3 ? "roleCardActive" : ""}`}
-          >
-            <h3>Primer suplente</h3>
-            <p>{liveState?.auxiliar1?.name || "Pendiente"}</p>
-            <small>ID: {liveState?.auxiliar1?.id || "--"}</small>
-          </article>
-          <article
-            className={`roleCard ${liveState?.step === 4 ? "roleCardActive" : ""}`}
-          >
-            <h3>Segundo suplente</h3>
-            <p>{liveState?.auxiliar2?.name || "Pendiente"}</p>
-            <small>ID: {liveState?.auxiliar2?.id || "--"}</small>
-          </article>
+          <RoleCard
+            title="Ganador"
+            oferente={liveState?.encargado}
+            active={liveState?.step === 2}
+          />
+          <RoleCard
+            title="Primer suplente"
+            oferente={liveState?.auxiliar1}
+            active={liveState?.step === 3}
+          />
+          <RoleCard
+            title="Segundo suplente"
+            oferente={liveState?.auxiliar2}
+            active={liveState?.step === 4}
+          />
         </div>
       </section>
 

@@ -113,7 +113,8 @@ export async function getLoteDetailBySelection(lote, loteType) {
   };
 }
 
-export async function hasWonBefore(oferenteId) {
+/** true solo si ya fue Ganador (columna encargado); suplentes pueden volver a salir */
+export async function hasBeenGanadorBefore(oferenteId) {
   const { data, error } = await supabase
     .from("result")
     .select("id")
@@ -121,17 +122,19 @@ export async function hasWonBefore(oferenteId) {
     .limit(1);
 
   if (error) {
-    console.error("hasWonBefore:", error);
+    console.error("hasBeenGanadorBefore:", error);
     return false;
   }
   return (data || []).length > 0;
 }
 
+export const hasWonBefore = hasBeenGanadorBefore;
+
 export async function registerResult(payload) {
-  if (await hasWonBefore(payload.encargado)) {
+  if (await hasBeenGanadorBefore(payload.encargado)) {
     return {
       ok: false,
-      message: "Este oferente ya gano anteriormente",
+      message: "Esta persona ya fue ganador y no puede salir de nuevo como ganador",
     };
   }
 
@@ -151,7 +154,7 @@ export async function registerResult(payload) {
     if (error.code === "23505") {
       return {
         ok: false,
-        message: "Este oferente ya gano anteriormente",
+        message: "Esta persona ya fue ganador y no puede salir de nuevo como ganador",
       };
     }
     console.error("registerResult:", error);
